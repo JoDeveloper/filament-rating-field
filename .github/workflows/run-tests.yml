@@ -39,13 +39,7 @@ jobs:
           set -eo pipefail
           composer require --no-update --no-interaction "filament/forms:${{ matrix.filament }}"
           composer require --dev --no-update --no-interaction "orchestra/testbench:${{ matrix.testbench }}"
-          if ! composer update --no-ansi --prefer-dist --no-interaction 2>&1 | tee "$RUNNER_TEMP/composer.log"; then
-            # Temporary CI-only fallback until the fix in openspout/openspout#549 ships on 4.x.
-            grep -q 'openspout/openspout.*PKSA-ksz1-8djv-qfc9' "$RUNNER_TEMP/composer.log" || exit 1
-            echo "::warning::Testing with the merged OpenSpout 4.x fix while stable installs are blocked."
-            composer require --dev --no-update 'openspout/openspout:4.x-dev#8c00c83f67ea785308aedd449fc1bd9a1f466491'
-            composer update --prefer-dist --no-interaction
-          fi
+          composer update --prefer-dist --no-interaction
           composer audit
           composer check-platform-reqs
       - run: vendor/bin/pest

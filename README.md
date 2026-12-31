@@ -18,8 +18,6 @@ php artisan filament:assets
 
 The package registers its stylesheet through Filament. Run the asset command after updates as part of your deployment. A standard panel loads the stylesheet automatically. For a standalone form, include `@filamentStyles` in your layout.
 
-If Composer reports an OpenSpout security advisory, keep its security checks enabled and check for a [patched 4.x release](https://github.com/openspout/openspout/releases). Filament Actions requires this dependency.
-
 ## Star ratings
 
 Add the field to your form schema. The five-star preset stores a value from 1 to 5. Use `stars(10)` for a ten-point scale. The maximum can be any integer from 1 through 10.
