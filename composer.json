@@ -32,6 +32,9 @@
         "phpstan/phpstan": "^2.1"
     },
     "autoload": {
+        "files": [
+            "src/Support/laravel12-container.php"
+        ],
         "psr-4": {
             "Jodeveloper\\FilamentRating\\": "src/"
         }

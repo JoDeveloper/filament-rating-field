@@ -11,6 +11,8 @@ Collect a star rating, a reaction, or a recommendation score in a Filament form.
 
 Version 2 requires PHP 8.3 or later in the 8.x series, Laravel 12 or 13, and Filament 4.17.7+ or 5.12.7+.
 
+Using Laravel 12 on PHP 8.6? Install 2.0.1 or later. This combination is outside [Laravel 12’s official PHP support range](https://laravel.com/docs/12.x/releases#support-policy). On that combination only, the package preserves closure keys in Laravel’s container and routes two PHP 9 compatibility warnings from Laravel’s built-in session handlers through the application’s deprecation handler. Your configured session driver stays in place.
+
 ```bash
 composer require jodeveloper/filament-rating:"^2.0"
 php artisan filament:assets

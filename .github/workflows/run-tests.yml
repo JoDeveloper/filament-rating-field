@@ -19,6 +19,8 @@ jobs:
         include:
           - { php: '8.3', filament: '^4.17.7', testbench: '^10.0', laravel: 12 }
           - { php: '8.4', filament: '^5.12.7', testbench: '^10.0', laravel: 12 }
+          - { php: '8.6', filament: '^4.17.7', testbench: '^10.0', laravel: 12 }
+          - { php: '8.6', filament: '^5.12.7', testbench: '^10.0', laravel: 12 }
           - { php: '8.5', filament: '^4.17.7', testbench: '^11.0', laravel: 13 }
           - { php: '8.5', filament: '^5.12.7', testbench: '^11.0', laravel: 13 }
     name: PHP ${{ matrix.php }} / Laravel ${{ matrix.laravel }} / Filament ${{ matrix.filament }}
@@ -42,7 +44,7 @@ jobs:
           composer update --prefer-dist --no-interaction
           composer audit
           composer check-platform-reqs
-      - run: vendor/bin/pest
+      - run: vendor/bin/pest --fail-on-deprecation
       - if: matrix.laravel == 13 && startsWith(matrix.filament, '^5.')
         run: |
           vendor/bin/pint --test src tests example.php

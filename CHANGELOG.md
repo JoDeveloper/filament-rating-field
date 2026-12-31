@@ -2,6 +2,14 @@
 
 All notable changes to `filament-rating` will be documented in this file.
 
+## 2.0.1 - 2026-12-31
+
+### Fixed
+
+- Fixed a first-request failure when Laravel 12 loads its built-in session handlers on PHP 8.6. The application keeps its configured session driver and error handler.
+- Avoided the deprecated `spl_object_hash()` call in Laravel 12’s container on PHP 8.6 while preserving existing contextual binding keys.
+- Added continuous integration coverage for Laravel 12 on PHP 8.6 with both Filament 4 and 5.
+
 ## 2.0.0 - 2026-12-31
 
 ### Added
