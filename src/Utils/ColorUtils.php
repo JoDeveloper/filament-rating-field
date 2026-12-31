@@ -2,27 +2,63 @@
 
 namespace Jodeveloper\FilamentRating\Utils;
 
+use Filament\Support\Colors\Color;
+use Filament\Support\Facades\FilamentColor;
 use InvalidArgumentException;
 
 class ColorUtils
 {
     private const AA_NORMAL_THRESHOLD = 4.5;
+
     private const AA_LARGE_THRESHOLD = 3.0;
+
     private const AAA_THRESHOLD = 7.0;
+
+    /** Resolve registered Filament colors and palette shades to safe CSS values. */
+    public static function resolve(?string $color): ?string
+    {
+        $color = strtolower(trim($color ?? ''));
+
+        if (preg_match('/^#?([a-f0-9]{3}|[a-f0-9]{6})$/D', $color, $matches)) {
+            $hex = strtoupper($matches[1]);
+
+            return '#'.(strlen($hex) === 3
+                ? $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2]
+                : $hex);
+        }
+
+        if (! preg_match('/^([a-z][a-z0-9_-]*?)(?:-(50|[1-9]00|950))?$/D', $color, $matches)) {
+            return null;
+        }
+
+        $palette = FilamentColor::getColor($matches[1]) ?? Color::all()[$matches[1]] ?? [];
+        $shade = $palette[$matches[2] ?? 500] ?? null;
+
+        if (! is_string($shade)) {
+            return null;
+        }
+
+        $hex = strtoupper(Color::convertToHex($shade));
+
+        return preg_match('/^#[A-F0-9]{6}$/D', $hex) ? $hex : null;
+    }
 
     /**
      * Determine best text color (black or white) based on luminance
      */
-    public static function getOptimalTextColor(string|null $backgroundColor): string
+    public static function getOptimalTextColor(?string $backgroundColor): string
     {
-      if(is_null($backgroundColor)) {
-          return '#000000';
+        if ($backgroundColor === null) {
+            return '#000000';
         }
 
-        $rgb = self::hexToRgbOrFail($backgroundColor);
+        $resolvedColor = self::resolve($backgroundColor);
+        $rgb = self::hexToRgbOrFail($resolvedColor ?? $backgroundColor);
         $luminance = self::calculateLuminance($rgb);
+        $blackContrast = ($luminance + 0.05) / 0.05;
+        $whiteContrast = 1.05 / ($luminance + 0.05);
 
-        return $luminance > 0.5 ? '#000000' : '#FFFFFF';
+        return $blackContrast >= $whiteContrast ? '#000000' : '#FFFFFF';
     }
 
     /**
@@ -30,8 +66,8 @@ class ColorUtils
      */
     public static function calculateContrastRatio(string $color1, string $color2): float
     {
-        $rgb1 = self::hexToRgbOrFail($color1);
-        $rgb2 = self::hexToRgbOrFail($color2);
+        $rgb1 = self::hexToRgbOrFail(self::resolve($color1) ?? $color1);
+        $rgb2 = self::hexToRgbOrFail(self::resolve($color2) ?? $color2);
 
         $l1 = self::calculateLuminance($rgb1);
         $l2 = self::calculateLuminance($rgb2);
@@ -43,7 +79,7 @@ class ColorUtils
     }
 
     /**
-     * WCAG compliance info
+     * @return array{contrast_ratio: float, aa_large: bool, aa_normal: bool, aaa_large: bool, aaa_normal: bool, recommendation: string}
      */
     public static function getComplianceInfo(string $backgroundColor, string $textColor): array
     {
@@ -60,7 +96,7 @@ class ColorUtils
     }
 
     /**
-     * Alternative text color suggestions
+     * @return array<string, array{name: string, contrast: float, compliant: bool, recommendation: string}>
      */
     public static function getTextColorOptions(string $backgroundColor): array
     {
@@ -71,13 +107,13 @@ class ColorUtils
                 '#FFFFFF' => 'Pure White',
                 '#F5F5F5' => 'Off-White',
                 '#E0E0E0' => 'Light Gray',
-                '#CCCCCC' => 'Medium Light Gray'
+                '#CCCCCC' => 'Medium Light Gray',
             ]
             : [
                 '#000000' => 'Pure Black',
                 '#1A1A1A' => 'Near Black',
                 '#333333' => 'Dark Gray',
-                '#666666' => 'Medium Dark Gray'
+                '#666666' => 'Medium Dark Gray',
             ];
 
         $options = [];
@@ -95,13 +131,13 @@ class ColorUtils
     }
 
     /**
-     * Convert hex to RGB array or throw exception
+     * @return array{r: int, g: int, b: int}
      */
     private static function hexToRgbOrFail(string $hex): array
     {
         $rgb = self::hexToRgb($hex);
 
-        if (!$rgb) {
+        if (! $rgb) {
             throw new InvalidArgumentException(
                 "Invalid hex color '{$hex}'. Use #RRGGBB or #RGB format."
             );
@@ -111,7 +147,7 @@ class ColorUtils
     }
 
     /**
-     * Hex → RGB
+     * @return array{r: int, g: int, b: int}|null
      */
     private static function hexToRgb(string $hex): ?array
     {
@@ -121,7 +157,7 @@ class ColorUtils
             $hex = $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2];
         }
 
-        if (!ctype_xdigit($hex) || strlen($hex) !== 6) {
+        if (! ctype_xdigit($hex) || strlen($hex) !== 6) {
             return null;
         }
 
@@ -133,11 +169,11 @@ class ColorUtils
     }
 
     /**
-     * Calculate relative luminance
+     * @param  array{r: int, g: int, b: int}  $rgb
      */
     private static function calculateLuminance(array $rgb): float
     {
-        $linear = fn ($v) => ($v <= 0.03928)
+        $linear = fn ($v) => ($v <= 0.04045)
             ? $v / 12.92
             : pow(($v + 0.055) / 1.055, 2.4);
 

@@ -1,216 +1,110 @@
 # Filament Rating Field
 
-[![Latest Version on Packagist](https://img.shields.io/packagist/v/jodeveloper/filament-rating.svg?style=flat-square)](https://packagist.org/packages/jodeveloper/filament-rating)
-[![GitHub Tests Action Status](https://img.shields.io/github/workflow/status/jodeveloper/filament-rating/run-tests?label=tests)](https://github.com/jodeveloper/filament-rating/actions?query=workflow%3Arun-tests+branch%3Amain)
-[![GitHub Code Style Action Status](https://img.shields.io/github/workflow/status/jodeveloper/filament-rating/Check%20&%20fix%20styling?label=code%20style)](https://github.com/jodeveloper/filament-rating/actions?query=workflow%3A"Check+%26+fix+styling"+branch%3Amain)
-[![Total Downloads](https://img.shields.io/packagist/dt/jodeveloper/filament-rating.svg?style=flat-square)](https://packagist.org/packages/jodeveloper/filament-rating)
+[![Packagist version](https://img.shields.io/packagist/v/jodeveloper/filament-rating.svg)](https://packagist.org/packages/jodeveloper/filament-rating)
+[![Tests](https://github.com/JoDeveloper/filament-rating-field/actions/workflows/run-tests.yml/badge.svg)](https://github.com/JoDeveloper/filament-rating-field/actions/workflows/run-tests.yml)
 
-A rating field for Filament forms with support for icons, colors, and inline alignment.
+Collect a star rating, a reaction, or a recommendation score in a Filament form. The field extends Filament’s Radio component, so it supports keyboard navigation, validation, disabled choices, and Livewire updates.
+
+![A feedback form with four of five stars, Good selected from five reactions, and a recommendation score of nine out of ten](https://raw.githubusercontent.com/JoDeveloper/filament-rating-field/main/art/cover.jpg)
 
 ## Installation
 
-You can install the package via composer:
+Version 2 requires PHP 8.3 or later in the 8.x series, Laravel 12 or 13, and Filament 4.17.7+ or 5.12.7+.
 
 ```bash
-composer require jodeveloper/filament-rating
+composer require jodeveloper/filament-rating:"^2.0"
+php artisan filament:assets
 ```
 
-Add the package blade files the content section of the _**tailwind.config.js**_ file.
+The package registers its stylesheet through Filament. Run the asset command after updates as part of your deployment. A standard panel loads the stylesheet automatically. For a standalone form, include `@filamentStyles` in your layout.
 
-```javascript
-module.exports = {
-    content: [
-        "./resources/**/*.blade.php",
-        "./vendor/jodeveloper/**/*.blade.php", // Add this line
-    ],
-    theme: {
-        extend: {},
-    },
-    plugins: [],
-}
-```
+If Composer reports an OpenSpout security advisory, keep its security checks enabled and check for a [patched 4.x release](https://github.com/openspout/openspout/releases). Filament Actions requires this dependency.
 
-Optionally, you can publish the views using
+## Star ratings
 
-```bash
-php artisan vendor:publish --tag="filament-rating-views"
-```
-
-## Usage
-
-### Basic Usage
+Add the field to your form schema. The five-star preset stores a value from 1 to 5. Use `stars(10)` for a ten-point scale. The maximum can be any integer from 1 through 10.
 
 ```php
 use Jodeveloper\FilamentRating\Forms\Components\Rating;
 
-Rating::make('rating')
-    ->label('Rate your experience')
-    ->options([
-        '1' => 'Poor',
-        '2' => 'Fair', 
-        '3' => 'Good',
-        '4' => 'Very Good',
-        '5' => 'Excellent'
-    ])
-    ->inline(true),
+Rating::make('experience')
+    ->label('How was your experience?')
+    ->stars()
+    ->required();
 ```
 
-### With Icons
+Hover to preview a score. Click a star or use the arrow keys to select it. The text next to the stars shows the current selection. Use `showLabel(false)` to hide this text while keeping the individual radio labels available to screen readers.
+
+## Sentiment
 
 ```php
-Rating::make('rating')
-    ->label('Rate your experience')
-    ->options([
-        '1' => 'Poor',
-        '2' => 'Fair', 
-        '3' => 'Good',
-        '4' => 'Very Good',
-        '5' => 'Excellent'
-    ])
+Rating::make('support')
+    ->label('How would you rate our support team?')
+    ->sentiment()
+    ->default(4);
+```
+
+The five choices run from Terrible (1) to Excellent (5). The preset supplies icons, colors, and translated labels. Call `icons()`, `colors()`, or `options()` after `sentiment()` to replace the corresponding map.
+
+## Custom scales
+
+Option keys are the submitted values. A score of zero is distinct from an unanswered field.
+
+```php
+Rating::make('recommendation')
+    ->label('How likely are you to recommend us?')
+    ->options(range(0, 10))
+    ->color('indigo-600');
+```
+
+Use the same keys for labels, icons, colors, and descriptions. Pass registered Blade icon names or Filament icon enums. Plain SVG strings fall back to the option label.
+
+```php
+Rating::make('reaction')
+    ->options(['no' => 'Needs work', 'yes' => 'Helpful'])
     ->icons([
-        '1' => '<svg aria-hidden="true" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>',
-        '2' => '<svg aria-hidden="true" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>',
-        '3' => '<svg aria-hidden="true" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>',
-        '4' => '<svg aria-hidden="true" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>',
-        '5' => '<svg aria-hidden="true" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>',
+        'no' => 'heroicon-o-hand-thumb-down',
+        'yes' => 'heroicon-o-hand-thumb-up',
     ])
-    ->inline(true),
-```
-
-### With Colors
-
-```php
-Rating::make('rating')
-    ->label('Rate your experience')
-    ->options([
-        '1' => 'Poor',
-        '2' => 'Fair', 
-        '3' => 'Good',
-        '4' => 'Very Good',
-        '5' => 'Excellent'
-    ])
-    ->color('yellow')
-    ->inline(true),
-```
-
-### With Icons and Individual Colors
-
-```php
-Rating::make('rating')
-    ->label('Rate your experience')
-    ->options([
-        '1' => 'Poor',
-        '2' => 'Fair',
-        '3' => 'Good',
-        '4' => 'Very Good',
-        '5' => 'Excellent'
-    ])
-    ->icons([
-        '1' => 'heroicon-m-star',
-        '2' => 'heroicon-m-star',
-        '3' => 'heroicon-m-star',
-        '4' => 'heroicon-m-star',
-        '5' => 'heroicon-m-star',
-    ])
-    ->colors([
-        '1' => 'red',
-        '2' => 'orange',
-        '3' => 'yellow',
-        '4' => 'lime',
-        '5' => 'green',
-    ])
-    ->showLabel(true)
-    ->inline(true),
-```
-
-> **Note**: You can use any icon name from the [Blade Icons library](https://github.com/driesvints/blade-icons). The package will automatically render the icon with the appropriate color and styling.
-
-### With Individual Colors and Default Color
-
-```php
-Rating::make('rating')
-    ->label('Rate your experience')
-    ->options([
-        '1' => 'Poor',
-        '2' => 'Fair',
-        '3' => 'Good',
-        '4' => 'Very Good',
-        '5' => 'Excellent'
-    ])
-    ->icons([
-        '1' => 'heroicon-m-star',
-        '2' => 'heroicon-m-star',
-        '3' => 'heroicon-m-star',
-        '4' => 'heroicon-m-star',
-        '5' => 'heroicon-m-star',
-    ])
-    ->colors([
-        '1' => 'red',
-        '5' => 'green',
-    ])
-    ->defaultColor('blue')
-    ->showLabel(true)
-    ->inline(true),
-```
-
-> **Note**: You can use any icon name from the [Blade Icons library](https://github.com/driesvints/blade-icons). The package will automatically render the icon with the appropriate color and styling.
-
-### Hide Labels (Show Only Icons)
-
-```php
-Rating::make('rating')
-    ->label('Rate your experience')
-    ->options([
-        '1' => 'Poor',
-        '2' => 'Fair', 
-        '3' => 'Good',
-        '4' => 'Very Good',
-        '5' => 'Excellent'
-    ])
-    ->icons([
-        '1' => '<svg aria-hidden="true" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>',
-        '2' => '<svg aria-hidden="true" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>',
-        '3' => '<svg aria-hidden="true" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>',
-        '4' => '<svg aria-hidden="true" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>',
-        '5' => '<svg aria-hidden="true" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>',
-    ])
-    ->color('yellow')
+    ->colors(['no' => 'rose-600', 'yes' => '#0D9488'])
     ->showLabel(false)
-    ->inline(true),
+    ->live();
 ```
 
-## Methods
+- `color()` and `defaultColor()` set the fallback color. Use a registered Filament color such as `primary`, a palette name such as `amber`, a shade such as `teal-600`, or a three- or six-digit hex value.
+- `icons()` and `colors()` also accept closures. Name a parameter `$options` to receive the current choices.
+- `showLabel(false)` hides text only when the option has an icon. Text-only options remain visible.
+- Inline choices wrap to fit their container. Use `->inline(false)->columns(['default' => 2, 'md' => 5])` to use Filament’s grid.
+- Use `->disableOptionWhen(fn ($value) => (string) $value === '2')` to disable an option. Filament validates the enabled choices when the form is submitted.
 
-- `icons(array $icons)`: Set the icons for the rating options. The array key should match the option value.
-- `colors(array $colors)`: Set individual colors for each rating option. The array key should match the option value.
-- `defaultColor(string $color)`: Set the default color for rating options when no individual color is specified (e.g., 'yellow', 'blue', 'green', 'red').
-- `color(string $color)`: Alias for `defaultColor()` method.
-- `showLabel(bool $showLabel = true)`: Set whether to show the label alongside the icon.
-- `inline(bool $inline = true)`: Set whether the options should be displayed inline.
+## Translations and direction
 
-## Testing
+The presets include English and Arabic. They follow Laravel’s locale and the page’s text direction. Use `dir="rtl"` on an Arabic layout. Dark styling follows Filament’s `dark` class.
+
+To customize the preset labels, publish the language files and edit `lang/vendor/filament-rating/{locale}/rating.php` in your application.
 
 ```bash
-composer test
+php artisan vendor:publish --tag=filament-rating-translations
 ```
 
-## Changelog
+## Upgrading from 1.x
 
-Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.
+1. Check the platform requirements above. Keep older applications on the 1.x package line until you can upgrade their framework dependencies.
+2. Run the installation commands with the new version constraint. The package no longer needs a Tailwind content path.
+3. If you published the old view, back up your changes and merge them into the new [Blade template](https://github.com/JoDeveloper/filament-rating-field/blob/main/resources/views/forms/components/rating.blade.php). An old override in `resources/views/vendor/filament-rating` takes precedence over the package view.
+4. Review icon choices. Labels now appear alongside icons by default. Use `showLabel(false)` for icon-only controls.
 
-## Contributing
+The component namespace and existing option keys stay the same. No database migration is required.
 
-Please see [CONTRIBUTING](https://github.com/jodeveloper/filament-rating/blob/main/CONTRIBUTING.md) for details.
+## Development
 
-## Security Vulnerabilities
+```bash
+composer install
+composer test
+composer analyse
+vendor/bin/pint --test src tests example.php
+```
 
-Please review [our security policy](https://github.com/jodeveloper/filament-rating/security/policy) on how to report security vulnerabilities.
+See the [form examples](https://github.com/JoDeveloper/filament-rating-field/blob/main/example.php), [changelog](https://github.com/JoDeveloper/filament-rating-field/blob/main/CHANGELOG.md), and [security policy](https://github.com/JoDeveloper/filament-rating-field/security/policy).
 
-## Credits
-
-- [JoDeveloper](https://github.com/jodeveloper)
-- [All Contributors](../../contributors)
-
-## License
-
-The MIT License (MIT). Please see [License File](LICENSE.md) for more information.
+Maintained by [JoDeveloper](https://github.com/JoDeveloper). Based on [Süleyman Özev’s Radio Button Field](https://github.com/suleymanozev/filament-radio-button-field). Released under the [MIT license](https://github.com/JoDeveloper/filament-rating-field/blob/main/LICENSE.md).

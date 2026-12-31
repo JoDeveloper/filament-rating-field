@@ -2,65 +2,99 @@
 
 namespace Jodeveloper\FilamentRating\Forms\Components;
 
-use Filament\Forms\Components\Radio;
+use BackedEnum;
 use Closure;
+use Filament\Forms\Components\Radio;
+use Illuminate\Contracts\Support\Htmlable;
+use InvalidArgumentException;
 
 class Rating extends Radio
 {
     protected string $view = 'filament-rating::forms.components.rating';
 
-    protected array | Closure $icons = [];
+    /** @var array<array-key, string|BackedEnum|Htmlable|null>|Closure */
+    protected array|Closure $icons = [];
 
-    protected array | Closure $colors = [];
+    /** @var array<array-key, string|null>|Closure */
+    protected array|Closure $colors = [];
 
-    protected string | Closure | null $defaultColor = null;
+    protected string|Closure|null $defaultColor = null;
 
-    protected bool | Closure $showLabel = true;
+    protected bool|Closure $showLabel = true;
 
-    protected bool | Closure $inline = true;
+    protected bool|Closure $isInline = true;
 
-    /**
-     * Set the icons for the rating options.
-     */
-    public function icons(array | Closure $icons): static
+    protected bool $isStarRating = false;
+
+    public function stars(int $max = 5): static
+    {
+        if ($max < 1 || $max > 10) {
+            throw new InvalidArgumentException('A star rating must have between 1 and 10 options.');
+        }
+
+        $this->isStarRating = true;
+
+        return $this->options(static function () use ($max): array {
+            $labels = [];
+
+            for ($value = 1; $value <= $max; $value++) {
+                $labels[$value] = __('filament-rating::rating.stars', ['value' => $value, 'max' => $max]);
+            }
+
+            return $labels;
+        })->icons([])->colors([])->defaultColor('amber');
+    }
+
+    public function isStarRating(): bool
+    {
+        return $this->isStarRating;
+    }
+
+    public function sentiment(): static
+    {
+        $this->isStarRating = false;
+
+        return $this
+            ->options(static fn (): array => __('filament-rating::rating.sentiment'))
+            ->icons([
+                1 => 'heroicon-o-face-frown',
+                2 => 'heroicon-o-hand-thumb-down',
+                3 => 'heroicon-o-minus-circle',
+                4 => 'heroicon-o-hand-thumb-up',
+                5 => 'heroicon-o-face-smile',
+            ])
+            ->colors([1 => 'rose', 2 => 'orange', 3 => 'amber', 4 => 'teal', 5 => 'emerald']);
+    }
+
+    /** @param array<array-key, string|BackedEnum|Htmlable|null>|Closure $icons */
+    public function icons(array|Closure $icons): static
     {
         $this->icons = $icons;
 
         return $this;
     }
 
-    /**
-     * Set the colors for the rating options (individual colors for each option).
-     */
-    public function colors(array | Closure $colors): static
+    /** @param array<array-key, string|null>|Closure $colors */
+    public function colors(array|Closure $colors): static
     {
         $this->colors = $colors;
 
         return $this;
     }
 
-    /**
-     * Set the default color for the rating options (used when no individual color is set).
-     */
-    public function defaultColor(string | Closure | null $defaultColor): static
+    public function defaultColor(string|Closure|null $defaultColor): static
     {
         $this->defaultColor = $defaultColor;
 
         return $this;
     }
 
-    /**
-     * Set the color for the rating options (alias for defaultColor).
-     */
-    public function color(string | Closure | null $color): static
+    public function color(string|Closure|null $color): static
     {
         return $this->defaultColor($color);
     }
 
-    /**
-     * Set whether to show the label.
-     */
-    public function showLabel(bool | Closure $showLabel = true): static
+    public function showLabel(bool|Closure $showLabel = true): static
     {
         $this->showLabel = $showLabel;
 
@@ -68,84 +102,60 @@ class Rating extends Radio
     }
 
     /**
-     * Set whether the options should be displayed inline.
+     * @param  array<array-key, mixed>|null  $options
+     * @return array<array-key, string|BackedEnum|Htmlable|null>
      */
-    public function inline(bool | Closure $inline = true): static
+    public function getIcons(?array $options = null): array
     {
-        $this->inline = $inline;
-
-        return $this;
-    }
-
-    /**
-     * Get the icons for the rating options.
-     */
-    public function getIcons(): array
-    {
-        $icons = $this->evaluate($this->icons, [
-            'options' => $this->getOptions(),
-        ]);
+        $icons = $this->evaluate($this->icons, ['options' => $options ?? $this->getOptions()]);
 
         return is_array($icons) ? $icons : [];
     }
 
     /**
-     * Get the colors for the rating options.
+     * @param  array<array-key, mixed>|null  $options
+     * @return array<array-key, string|null>
      */
-    public function getColors(): array
+    public function getColors(?array $options = null): array
     {
-        $colors = $this->evaluate($this->colors, [
-            'options' => $this->getOptions(),
-        ]);
+        $colors = $this->evaluate($this->colors, ['options' => $options ?? $this->getOptions()]);
 
         return is_array($colors) ? $colors : [];
     }
 
-    /**
-     * Get the default color for the rating options.
-     */
     public function getDefaultColor(): ?string
     {
         return $this->evaluate($this->defaultColor);
     }
 
-    /**
-     * Get the color for a specific rating option.
-     */
     public function getColorForOption(string $value): ?string
     {
-        $colors = $this->getColors();
-        
-        if (isset($colors[$value])) {
-            return $colors[$value];
-        }
-        
-        return $this->getDefaultColor();
+        return $this->getColors()[$value] ?? $this->getDefaultColor();
     }
 
-    /**
-     * Get whether to show the label.
-     */
     public function getShowLabel(): bool
     {
-        return $this->evaluate($this->showLabel);
+        return (bool) $this->evaluate($this->showLabel);
     }
 
-    /**
-     * Get whether the options should be displayed inline.
-     */
+    public function inline(bool|Closure $inline = true): static
+    {
+        return parent::inline($inline);
+    }
+
     public function getInline(): bool
     {
-        return $this->evaluate($this->inline);
+        return $this->isInline();
     }
 
-    /**
-     * Check if a specific option is selected.
-     */
     public function isSelected(string $value): bool
     {
-        return $this->evaluate(function () use ($value) {
-            return $this->getState() == $value;
-        });
+        $state = $this->getState();
+
+        if ($state instanceof BackedEnum) {
+            $state = $state->value;
+        }
+
+        return is_scalar($state) && (string) $state === $value;
     }
 }

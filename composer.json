@@ -1,15 +1,16 @@
 {
     "name": "jodeveloper/filament-rating",
-    "description": "The rating field with icons and colors for the Filament forms",
+    "description": "Accessible star ratings and customizable icon and label choices for Filament forms.",
     "keywords": [
-        "jodeveloper",
+        "filament",
+        "filament-plugin",
+        "forms",
         "laravel",
-        "filament-rating",
+        "livewire",
         "rating",
-        "icons",
-        "colors"
+        "stars"
     ],
-    "homepage": "https://github.com/jodeveloper/filament-rating",
+    "homepage": "https://github.com/JoDeveloper/filament-rating-field",
     "license": "MIT",
     "authors": [
         {
@@ -19,27 +20,20 @@
         }
     ],
     "require": {
-        "php": "^8.0",
-        "filament/forms": "^2.0|^3.0|^4.0",
-        "illuminate/contracts": "^8.6|^9.0|^10.0|^11.0|^12.0",
+        "php": "^8.3",
+        "filament/forms": "^4.17.7 || ^5.12.7",
+        "illuminate/contracts": "^12.0 || ^13.0",
         "spatie/laravel-package-tools": "^1.9.2"
     },
     "require-dev": {
-        "laravel/pint": "^1.0",
-        "nunomaduro/collision": "^6.0",
-        "nunomaduro/larastan": "^2.0.1",
-        "orchestra/testbench": "^7.0",
-        "pestphp/pest": "^1.21",
-        "pestphp/pest-plugin-laravel": "^1.1",
-        "phpstan/extension-installer": "^1.1",
-        "phpstan/phpstan-deprecation-rules": "^1.0",
-        "phpstan/phpstan-phpunit": "^1.0",
-        "phpunit/phpunit": "^9.5"
+        "laravel/pint": "^1.24",
+        "orchestra/testbench": "^10.0 || ^11.0",
+        "pestphp/pest": "^3.8 || ^4.0 || ^5.0",
+        "phpstan/phpstan": "^2.1"
     },
     "autoload": {
         "psr-4": {
-            "Jodeveloper\\FilamentRating\\": "src",
-            "Jodeveloper\\FilamentRating\\Database\\Factories\\": "database/factories"
+            "Jodeveloper\\FilamentRating\\": "src/"
         }
     },
     "autoload-dev": {
@@ -48,28 +42,22 @@
         }
     },
     "scripts": {
-        "analyse": "vendor/bin/phpstan analyse",
+        "analyse": "phpstan analyse --memory-limit=512M",
         "test": "vendor/bin/pest",
         "test-coverage": "vendor/bin/pest --coverage",
-        "format": "vendor/bin/pint"
+        "format": "pint src tests example.php"
     },
     "config": {
         "sort-packages": true,
         "allow-plugins": {
-            "pestphp/pest-plugin": true,
-            "phpstan/extension-installer": true
+            "pestphp/pest-plugin": true
         }
     },
     "extra": {
         "laravel": {
             "providers": [
                 "Jodeveloper\\FilamentRating\\FilamentRatingServiceProvider"
-            ],
-            "aliases": {
-                "FilamentRating": "Jodeveloper\\FilamentRating\\Facades\\FilamentRating"
-            }
+            ]
         }
-    },
-    "minimum-stability": "dev",
-    "prefer-stable": true
+    }
 }

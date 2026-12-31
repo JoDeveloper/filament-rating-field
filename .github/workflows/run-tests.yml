@@ -1,4 +1,4 @@
-name: run-tests
+name: Tests
 
 on:
   push:
@@ -6,42 +6,49 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   test:
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        php: [8.1]
-        laravel: [9.*]
-        stability: [prefer-lowest, prefer-stable]
         include:
-          - laravel: 9.*
-            testbench: 7.*
-
-    name: P${{ matrix.php }} - L${{ matrix.laravel }} - ${{ matrix.stability }} - ${{ matrix.os }}
-
+          - { php: '8.3', filament: '^4.17.7', testbench: '^10.0', laravel: 12 }
+          - { php: '8.4', filament: '^5.12.7', testbench: '^10.0', laravel: 12 }
+          - { php: '8.5', filament: '^4.17.7', testbench: '^11.0', laravel: 13 }
+          - { php: '8.5', filament: '^5.12.7', testbench: '^11.0', laravel: 13 }
+    name: PHP ${{ matrix.php }} / Laravel ${{ matrix.laravel }} / Filament ${{ matrix.filament }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, bcmath, soap, intl, gd, exif, iconv, imagick, fileinfo
+          extensions: dom, intl, mbstring, zip, pdo_sqlite, bcmath
           coverage: none
-
-      - name: Setup problem matchers
-        run: |
-          echo "::add-matcher::${{ runner.tool_cache }}/php.json"
-          echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
-
+          tools: composer:v2
+      - run: composer validate --strict
       - name: Install dependencies
+        shell: bash
         run: |
-          composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
-          composer update --${{ matrix.stability }} --prefer-dist --no-interaction
-
-      - name: Execute tests
-        run: vendor/bin/pest
+          set -eo pipefail
+          composer require --no-update --no-interaction "filament/forms:${{ matrix.filament }}"
+          composer require --dev --no-update --no-interaction "orchestra/testbench:${{ matrix.testbench }}"
+          if ! composer update --no-ansi --prefer-dist --no-interaction 2>&1 | tee "$RUNNER_TEMP/composer.log"; then
+            # Temporary CI-only fallback until the fix in openspout/openspout#549 ships on 4.x.
+            grep -q 'openspout/openspout.*PKSA-ksz1-8djv-qfc9' "$RUNNER_TEMP/composer.log" || exit 1
+            echo "::warning::Testing with the merged OpenSpout 4.x fix while stable installs are blocked."
+            composer require --dev --no-update 'openspout/openspout:4.x-dev#8c00c83f67ea785308aedd449fc1bd9a1f466491'
+            composer update --prefer-dist --no-interaction
+          fi
+          composer audit
+          composer check-platform-reqs
+      - run: vendor/bin/pest
+      - if: matrix.laravel == 13 && startsWith(matrix.filament, '^5.')
+        run: |
+          vendor/bin/pint --test src tests example.php
+          composer analyse

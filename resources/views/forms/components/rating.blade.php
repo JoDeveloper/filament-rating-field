@@ -1,114 +1,77 @@
-@php use Jodeveloper\FilamentRating\Utils\ColorUtils; @endphp
-<x-dynamic-component
-    :component="$getFieldWrapperView()"
-    :id="$getId()"
-    :label="$getLabel()"
-    :label-sr-only="$isLabelHidden()"
-    :helper-text="$getHelperText()"
-    :hint="$getHint()"
-    :hint-icon="$getHintIcon()"
-    :required="$isRequired()"
-    :state-path="$getStatePath()"
->
-    @php
-        $icons = $getIcons();
-        $colors = $getColors();
-        $defaultColor = $getDefaultColor();
-        $showLabel = $getShowLabel();
-        $isInline = $getInline();
-    @endphp
-    
-    @if ($isInline)
-        <x-slot name="labelSuffix">
-    @endif
-    <x-filament::grid
-        :default="$getColumns('default')"
-        :sm="$getColumns('sm')"
-        :md="$getColumns('md')"
-        :lg="$getColumns('lg')"
-        :xl="$getColumns('xl')"
-        :two-xl="$getColumns('2xl')"
-        :is-grid="! $isInline"
-        :attributes="$attributes->merge($getExtraAttributes())->class([
-            'filament-forms-rating-component gap-1',
-            'flex flex-wrap' => $isInline,
-        ])"
-    >
-        @php
-            $isDisabled = $isDisabled();
-        @endphp
+@php
+    use Filament\Support\Enums\GridDirection;
+    use Jodeveloper\FilamentRating\Utils\ColorUtils;
 
-        <div class="flex gap-2">
-            @foreach ($getOptions() as $value => $label)
-                <div>
-                    <div class="flex items-center">
-                        <label for="{{ $getId() }}-{{ $value }}" @class([
-                        'w-full cursor-pointer bg-white rounded-lg border overflow-hidden dark:bg-gray-800 transition-shadow duration-200',
-                        'ring-2 ring-green-500 ring-offset-2' => $isSelected($value),
-                    ])>
-                            <input
-                                    name="{{ $getId() }}"
-                                    id="{{ $getId() }}-{{ $value }}"
-                                    type="radio"
-                                    value="{{ $value }}"
-                                    dusk="filament.forms.{{ $getStatePath() }}"
-                            {{ $applyStateBindingModifiers('wire:model') }}="{{ $getStatePath() }}"
-                            {{ $getExtraInputAttributeBag()->class([
-                                'hidden peer',
-                            ]) }}
-                            {!! ($isDisabled || $isOptionDisabled($value, $label)) ? 'disabled' : null !!}
-                            />
-                            @php
-                                $hasIcon = isset($icons[$value]);
-                                $iconHtml = $hasIcon ? $icons[$value] : null;
-                                $optionColor = $colors[$value] ?? $defaultColor;
-                                $textColor = app(ColorUtils::class)->getOptimalTextColor($optionColor);
-                                $hasColor = !empty($optionColor);
-                            @endphp
+    $id = $getId();
+    $path = $getStatePath();
+    $options = $getOptions();
+    $icons = $getIcons($options);
+    $colors = $getColors($options);
+    $defaultColor = $getDefaultColor() ?? 'primary';
+    $stars = $isStarRating();
+    $inline = $isInline();
+    $showLabels = $getShowLabel();
+    $disabled = $isDisabled();
+    $required = $isRequired() && ! $disabled;
+    $autofocus = $isAutofocused();
+    $accessibility = $getAccessibilityAttributes();
+    $inputAttributes = $getExtraInputAttributeBag()->merge($accessibility, escape: false)->class('jfr-input');
+    $group = $getExtraAttributeBag()->merge([
+        ...$accessibility,
+        'role' => 'radiogroup',
+        'aria-labelledby' => filled($getLabel()) ? e("{$id}-label") : null,
+        'aria-required' => $required ? 'true' : null,
+    ], escape: false)->class(['jfr-rating', 'jfr-inline' => $inline, 'jfr-stars' => $stars]);
 
-                            <div @class([
-                            'font-medium flex justify-between items-center p-2 peer-checked:border-2',
-                            'text-gray-700 border-gray-200' => ! $errors->has($getStatePath()) && ! $hasColor,
-                            'dark:text-gray-200 dark:border-gray-700' => (! $errors->has($getStatePath())) && ! $hasColor && config('forms.dark_mode'),
-                            'text-danger-600 border-danger-200' => $errors->has($getStatePath()),
-                        ])>
-                                @if ($hasIcon && $iconHtml)
-                                    <div class="flex items-center space-x-2">
-                                        <div @class([
-                                        'flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full',
-                                    ])>
-                                            <x-filament::icon
-                                                    :icon="$iconHtml"
-                                                    @class([
-                                                      'w-8 h-8',
-                                                      'bg-gray-500' => ! $hasColor,
-                                                    ])
-                                                    style="background-color: {{ $optionColor }};color:{{$textColor}}"
-                                            />
-                                        </div>
-                                    </div>
-                                @elseif ($showLabel && !$hasIcon)
-                                    <div class="block text-center">
-                                        <div
-                                                @class([
-                                                    'flex font-bold font-medium pointer-events-none items-center justify-center',
-                                                    'bg-gray-500 text-white' => ! $hasColor,
-                                                  ])
-                                                style="background-color: {{ $optionColor }};color:{{$textColor}};padding:0.3rem;"
-                                        >
-                                            {{ $label }}
-                                        </div>
-                                    </div>
-                                @endif
+    if (! $inline) {
+        $group = $group->grid($getColumns(), $getGridDirection() ?? GridDirection::Row);
+    }
+@endphp
 
-                            </div>
-                        </label>
-                    </div>
-                </div>
-            @endforeach
-        </div>
-    </x-filament::grid>
-    @if ($isInline)
-        </x-slot>
-    @endif
+<x-dynamic-component :component="$getFieldWrapperView()" :field="$field" label-tag="div">
+    <div {{ $group }}>
+        @foreach ($options as $value => $label)
+            @php
+                $optionDisabled = $disabled || $isOptionDisabled($value, $label);
+                $icon = $stars ? 'heroicon-s-star' : ($icons[$value] ?? null);
+                $hasIcon = filled($icon) && ! (is_string($icon) && str_starts_with(ltrim($icon), '<'));
+                $hideText = $hasIcon && (! $showLabels || ($stars && $inline));
+                $color = ColorUtils::resolve($colors[$value] ?? $defaultColor) ?? '#4F46E5';
+            @endphp
+
+            <label
+                @class(['jfr-option', 'jfr-captioned' => $hasIcon && ! $hideText])
+                style="--jfr-accent: {{ $color }}; --jfr-on-accent: {{ ColorUtils::getOptimalTextColor($color) }}"
+            >
+                <input
+                    type="radio"
+                    name="{{ $id }}"
+                    id="{{ $id }}-{{ $value }}"
+                    value="{{ $value }}"
+                    dusk="filament.forms.{{ $path }}"
+                    {{ $applyStateBindingModifiers('wire:model') }}="{{ $path }}"
+                    @checked($isSelected((string) $value))
+                    @disabled($optionDisabled)
+                    @required($required && ! $optionDisabled)
+                    @if ($autofocus && ! $optionDisabled) autofocus @php($autofocus = false) @endif
+                    {{ $inputAttributes }}
+                />
+                <span class="jfr-tile" @if ($hideText) title="{{ strip_tags((string) $label) }}" @endif>
+                    @if ($hasIcon)
+                        <span class="jfr-icon" aria-hidden="true">{{ \Filament\Support\generate_icon_html($icon) }}</span>
+                    @endif
+                    <span @class(['jfr-sr-only' => $hideText])>{{ $label }}</span>
+                    @if ($hasDescription($value))
+                        <span class="jfr-description">{{ $getDescription($value) }}</span>
+                    @endif
+                    @if ($hasIcon && ! $stars && ! $hideText)
+                        <span class="jfr-check" aria-hidden="true">{{ \Filament\Support\generate_icon_html('heroicon-m-check') }}</span>
+                    @endif
+                </span>
+            </label>
+            @if ($stars && $inline && $showLabels)
+                <span class="jfr-readout" aria-hidden="true">{{ $label }}</span>
+            @endif
+        @endforeach
+    </div>
 </x-dynamic-component>

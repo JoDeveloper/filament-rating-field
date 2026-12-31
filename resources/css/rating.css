@@ -1,0 +1,227 @@
+/* Use the native checked state so deferred Livewire updates are immediate. */
+.jfr-rating {
+    --jfr-surface: #fff;
+    --jfr-ink: var(--gray-950, #18181b);
+    --jfr-muted: var(--gray-600, #52525b);
+    --jfr-edge: var(--gray-300, #d4d4d8);
+    gap: .5rem;
+    font-size: .875rem;
+    line-height: 1.35;
+    color: var(--jfr-ink);
+}
+
+.dark .jfr-rating {
+    --jfr-surface: var(--gray-900, #18181b);
+    --jfr-ink: var(--gray-50, #fafafa);
+    --jfr-muted: var(--gray-300, #d4d4d8);
+    --jfr-edge: var(--gray-600, #52525b);
+}
+
+.jfr-rating.jfr-inline {
+    container: jfr / inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+}
+
+.jfr-rating .jfr-input,
+.jfr-rating .jfr-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+.jfr-option {
+    --jfr-mark: color-mix(in srgb, var(--jfr-accent) 80%, var(--jfr-ink));
+    display: flex;
+    position: relative;
+    max-width: 100%;
+    min-width: 0;
+    cursor: pointer;
+}
+
+.jfr-tile {
+    display: flex;
+    position: relative;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: .5rem .625rem;
+    gap: .375rem;
+    border: 1px solid var(--jfr-edge);
+    border-radius: .625rem;
+    background: var(--jfr-surface);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+    text-align: center;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.jfr-inline .jfr-captioned {
+    flex-basis: clamp(5.25rem, 20% - .4rem, 6.65rem);
+}
+
+.jfr-captioned .jfr-tile {
+    padding: 1rem .375rem .75rem;
+}
+
+@container jfr (width < 28.25rem) {
+    .jfr-inline .jfr-captioned {
+        flex-basis: max(5rem, (100% - 1rem) / 3);
+    }
+}
+
+.jfr-icon, .jfr-check {
+    display: grid;
+    place-items: center;
+    color: var(--jfr-mark);
+}
+
+.jfr-icon .fi-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+.jfr-description, .jfr-readout {
+    font-size: .8125rem;
+    font-weight: 400;
+    color: var(--jfr-muted);
+}
+
+.jfr-check {
+    display: none;
+    position: absolute;
+    inset-block-start: .3125rem;
+    inset-inline-end: .3125rem;
+    background: var(--jfr-mark);
+    color: var(--jfr-surface);
+    border-radius: 50%;
+}
+
+.jfr-check .fi-icon {
+    width: .875rem;
+    height: .875rem;
+}
+
+.jfr-input:checked + .jfr-tile {
+    background: color-mix(in srgb, var(--jfr-accent) 11%, var(--jfr-surface));
+    border-color: var(--jfr-mark);
+    box-shadow: inset 0 0 0 1px var(--jfr-mark);
+}
+
+.jfr-input:checked + .jfr-tile .jfr-check {
+    display: grid;
+}
+
+.jfr-rating:not(.jfr-stars) .jfr-option:not(.jfr-captioned) .jfr-input:checked + .jfr-tile {
+    background: var(--jfr-accent);
+    color: var(--jfr-on-accent);
+    box-shadow: inset 0 0 0 1px var(--jfr-mark);
+    font-weight: 600;
+}
+
+.jfr-input:checked + .jfr-tile :is(.jfr-description, .jfr-icon) {
+    color: inherit;
+}
+
+.jfr-captioned .jfr-input:checked + .jfr-tile .jfr-icon {
+    color: var(--jfr-mark);
+}
+
+.jfr-input:focus-visible + .jfr-tile {
+    outline: 2px solid var(--jfr-ink);
+    outline-offset: 2px;
+}
+
+.jfr-input:disabled + .jfr-tile {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.jfr-rating[aria-invalid="true"] {
+    outline: 1px solid var(--danger-500, #dc2626);
+    outline-offset: .25rem;
+    border-radius: .625rem;
+}
+
+.jfr-stars.jfr-inline {
+    column-gap: 0;
+    align-items: center;
+}
+
+.jfr-stars.jfr-inline .jfr-tile {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: .25rem;
+}
+
+.jfr-stars .jfr-icon .fi-icon {
+    width: 2.125rem;
+    height: 2.125rem;
+}
+
+.jfr-stars .jfr-tile .jfr-icon {
+    color: var(--jfr-edge);
+}
+
+.jfr-stars .jfr-option:has(~ .jfr-option .jfr-input:checked) .jfr-icon,
+.jfr-stars .jfr-input:checked + .jfr-tile .jfr-icon {
+    color: var(--jfr-accent);
+}
+
+.jfr-readout {
+    display: none;
+    margin-inline-start: .75rem;
+    font-size: .875rem;
+    font-weight: 500;
+    order: 1;
+}
+
+.jfr-option:has(.jfr-input:checked) + .jfr-readout {
+    display: block;
+}
+
+@media (hover: hover) {
+    .jfr-rating:not(.jfr-stars) .jfr-option:hover .jfr-input:enabled:not(:checked) + .jfr-tile {
+        background: color-mix(in srgb, var(--jfr-accent) 6%, var(--jfr-surface));
+        border-color: var(--jfr-mark);
+    }
+
+    .jfr-stars:has(.jfr-option:hover .jfr-input:enabled) .jfr-option .jfr-icon {
+        color: var(--jfr-edge);
+    }
+
+    .jfr-stars .jfr-option:is(:hover:has(.jfr-input:enabled), :has(~ .jfr-option:hover .jfr-input:enabled)) .jfr-icon {
+        color: var(--jfr-accent);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .jfr-tile, .jfr-icon {
+        transition: color 120ms, background-color 120ms, border-color 120ms, box-shadow 120ms;
+    }
+}
+
+@media (forced-colors: active) {
+    .jfr-rating .jfr-option .jfr-input:checked + .jfr-tile {
+        box-shadow: none;
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+
+    .jfr-rating .jfr-option .jfr-input:focus-visible + .jfr-tile {
+        outline: 2px dashed CanvasText;
+        outline-offset: 2px;
+    }
+}

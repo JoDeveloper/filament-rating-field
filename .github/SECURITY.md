@@ -1,14 +1,3 @@
-# Security Policy
+# Reporting a vulnerability
 
-## Supported Versions
-
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
-
-| Version | Supported          |
-| ------- | ------------------ |
-| 1.x     | :heavy_check_mark: |
-
-## Reporting a Vulnerability
-
-If you discover a security vulnerability within Laravel, please send an email to Süleyman ÖZEV at info@suleymanozev.com
+Please report security issues in Filament Rating Field privately to info@jodeveloper.com. Include the affected package version, your PHP, Laravel and Filament versions, and steps to reproduce the issue. Remove credentials and personal data from examples.
